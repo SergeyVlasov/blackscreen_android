@@ -1,0 +1,61 @@
+<resources>
+    <string name="app_name">Black screens matters</string>
+    <string name="app_subtitle">AMOLED Battery Saver</string>
+
+    <string name="notification_channel_name">Monitoring</string>
+    <string name="notification_channel_description">Shown while Black screens matters is watching for a shake</string>
+    <string name="notification_text_waiting">Waiting for shake</string>
+    <string name="notification_text_active">Black screen is active</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_turn_screen_on">Turn Screen On</string>
+    <string name="action_stop_monitoring">Stop Monitoring</string>
+
+    <string name="start_monitoring">Start Monitoring</string>
+    <string name="monitoring_active">Monitoring Active</string>
+    <string name="stop_monitoring">Stop Monitoring</string>
+    <string name="instructions">Start monitoring, open the application you want to use, and shake your phone to activate the black screen. Shake again to restore the display.</string>
+    <string name="recovery_hint">If the screen stays black, tap it %1$d times quickly, or pull down the notification shade and choose \"Turn Screen On\".</string>
+
+    <string name="status_title">Status</string>
+    <string name="status_service">Service</string>
+    <string name="status_black_screen">Black screen</string>
+    <string name="status_accelerometer">Accelerometer</string>
+    <string name="status_gyroscope">Gyroscope</string>
+    <string name="status_overlay_permission">Display over other apps</string>
+    <string name="status_notifications">Notifications</string>
+    <string name="value_running">Running</string>
+    <string name="value_paused_screen_off">Running (paused, screen off)</string>
+    <string name="value_stopped">Stopped</string>
+    <string name="value_active">Active</string>
+    <string name="value_off">Off</string>
+    <string name="value_available">Available</string>
+    <string name="value_unavailable">Unavailable</string>
+    <string name="value_gyro_unavailable">Unavailable (accelerometer only)</string>
+    <string name="value_granted">Granted</string>
+    <string name="value_not_granted">Not granted</string>
+
+    <string name="overlay_permission_title">Permission required</string>
+    <string name="overlay_permission_text">Black screens matters needs the \"Display over other apps\" permission to draw the black screen on top of other applications.</string>
+    <string name="grant_permission">Grant permission</string>
+    <string name="notification_permission_text">Notifications are off. Monitoring still works, but the \"Turn Screen On\" and \"Stop Monitoring\" notification actions will not be visible.</string>
+    <string name="open_notification_settings">Notification settings</string>
+
+    <string name="error_accelerometer_unavailable">This device has no accelerometer, so shakes cannot be detected.</string>
+    <string name="error_sensor_registration_failed">The motion sensors could not be started. Try again.</string>
+    <string name="error_overlay_permission_missing">The black screen could not be shown because the \"Display over other apps\" permission is missing.</string>
+    <string name="error_overlay_failed">The system refused to show the black screen overlay.</string>
+    <string name="error_foreground_not_allowed">Android did not allow monitoring to start in the background. Open the app and start monitoring again.</string>
+    <string name="dismiss">Dismiss</string>
+
+    <string name="sensitivity_title">Shake sensitivity</string>
+    <string name="sensitivity_value">Level %1$d of %2$d</string>
+    <string name="sensitivity_low">Hard shake</string>
+    <string name="sensitivity_high">Light shake</string>
+    <string name="advanced_show">Show advanced settings</string>
+    <string name="advanced_hide">Hide advanced settings</string>
+    <string name="advanced_thresholds">Thresholds: %1$.1f m/s² acceleration, %2$.1f rad/s rotation</string>
+    <string name="advanced_min_movements">Movements required: %1$d</string>
+    <string name="advanced_window">Detection window: %1$d ms</string>
+    <string name="advanced_cooldown">Cooldown after toggle: %1$d ms</string>
+    <string name="reset_defaults">Reset to defaults</string>
+</resources>
