@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import screen.black.app.permissions.MiuiBackgroundPopup
 import screen.black.app.preferences.AppPreferences
 import screen.black.app.preferences.DetectionSettings
 import screen.black.app.service.MotionDetectionService
@@ -80,6 +81,7 @@ class MainActivity : ComponentActivity() {
                     onStartMonitoring = ::onStartClicked,
                     onStopMonitoring = { MotionDetectionService.stop(this) },
                     onGrantOverlayPermission = ::openOverlaySettings,
+                    onGrantBackgroundPopup = ::openBackgroundPopupSettings,
                     onOpenNotificationSettings = ::openNotificationSettings,
                     onDismissError = MonitoringStateRepository::clearError,
                     onSettingsChange = ::updateSettings,
@@ -138,6 +140,7 @@ class MainActivity : ComponentActivity() {
         permissions = PermissionStatus(
             overlayGranted = Settings.canDrawOverlays(this),
             notificationsGranted = NotificationManagerCompat.from(this).areNotificationsEnabled(),
+            backgroundPopupAllowed = MiuiBackgroundPopup.isAllowed(this),
         )
     }
 
@@ -145,6 +148,14 @@ class MainActivity : ComponentActivity() {
         val appSpecific = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:$packageName".toUri())
         if (!tryStartActivity(appSpecific)) {
             tryStartActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+        }
+    }
+
+    private fun openBackgroundPopupSettings() {
+        if (!MiuiBackgroundPopup.openSettings(this)) {
+            tryStartActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri()),
+            )
         }
     }
 

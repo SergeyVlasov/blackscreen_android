@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
 import android.view.Display
@@ -17,14 +18,31 @@ import android.view.WindowManager
 /**
  * A fullscreen, opaque, pure-black `TYPE_APPLICATION_OVERLAY` window that swallows touches.
  *
+ * Fallback for when [screen.black.app.blackscreen.BlackScreenActivity] cannot be brought to the
+ * foreground. The activity path is preferred because an overlay cannot hide the status bar.
+ *
  * The window is not focusable, so volume keys and the notification shade stay usable — that is
  * how the notification's "Turn Screen On" action remains reachable. [onRecoveryGesture] fires
  * after [RECOVERY_TAP_COUNT] quick taps, a last-resort way to remove the overlay without sensors
  * or notifications.
  *
- * This overlay is drawn below the status bar. That is a platform rule for
- * [WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY]; this class does not try to hide system
- * bars.
+ * The status bar stays visible. [WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY] is
+ * composited below the status bar, and Android 12 applies
+ * [WindowManager.LayoutParams.FLAG_FULLSCREEN] only to application windows
+ * ([WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW] through
+ * [WindowManager.LayoutParams.LAST_APPLICATION_WINDOW]), not to this overlay.
+ * [WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN] is set so the black view is laid out
+ * across the full screen, underneath the status bar.
+ * [WindowManager.LayoutParams.FLAG_LAYOUT_STABLE] does not hide system bars, so it is not set.
+ * [WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS] is not used.
+ *
+ * The screen stays on for as long as this window is visible. [WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON]
+ * is set on the window, and the root view also sets [View.setKeepScreenOn], which is the path an
+ * activity uses. WindowManager keeps a display awake for any visible window that carries the flag,
+ * but some releases do not honor it on [WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY].
+ * A [PowerManager.SCREEN_BRIGHT_WAKE_LOCK] is held over the same interval so the inactivity timeout
+ * still cannot turn the panel off. The power button still turns the screen off; the lock does not
+ * keep the CPU running afterwards, and it is released when the overlay is removed.
  */
 class BlackScreenOverlay(
     context: Context,
@@ -34,6 +52,7 @@ class BlackScreenOverlay(
     private val windowContext: Context = createOverlayContext(appContext)
     private val windowManager = windowContext.getSystemService(WindowManager::class.java)
     private var overlayView: View? = null
+    private var screenOnLock: PowerManager.WakeLock? = null
 
     val isShowing: Boolean get() = overlayView != null
 
@@ -49,7 +68,7 @@ class BlackScreenOverlay(
                 TAG,
                 "Refusing to add overlay: Settings.canDrawOverlays() is false " +
                     "(SYSTEM_ALERT_WINDOW not granted, or revoked). " +
-                    "On MIUI also check Settings → Apps → Black screens matters → Other permissions " +
+                    "On MIUI also check Settings → Apps → Black screens matter → Other permissions " +
                     "and “Display pop-up windows while running in the background”.",
             )
             return false
@@ -60,6 +79,7 @@ class BlackScreenOverlay(
         return try {
             windowManager.addView(view, params)
             overlayView = view
+            acquireScreenOn()
             true
         } catch (e: WindowManager.BadTokenException) {
             Log.e(
@@ -107,10 +127,56 @@ class BlackScreenOverlay(
     fun hide() {
         val view = overlayView ?: return
         overlayView = null
+        releaseScreenOn()
         try {
             windowManager.removeViewImmediate(view)
         } catch (e: IllegalArgumentException) {
             Log.w(TAG, "Overlay was already detached", e)
+        }
+    }
+
+    /**
+     * Fallback for devices that ignore [WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON] on an
+     * application overlay. [PowerManager.SCREEN_BRIGHT_WAKE_LOCK] is what WindowManager itself
+     * acquires for a window that carries the flag. No timeout: the black screen is meant to stay
+     * up for a whole listening session, and [hide] always releases the lock.
+     */
+    @Suppress("DEPRECATION")
+    private fun createScreenOnLock(): PowerManager.WakeLock? {
+        val powerManager = appContext.getSystemService(PowerManager::class.java) ?: return null
+        return try {
+            powerManager.newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ON_AFTER_RELEASE,
+                SCREEN_ON_LOCK_TAG,
+            ).apply { setReferenceCounted(false) }
+        } catch (e: RuntimeException) {
+            Log.e(TAG, "Failed to create screen-on wake lock", e)
+            null
+        }
+    }
+
+    @SuppressLint("WakelockTimeout")
+    private fun acquireScreenOn() {
+        val lock = screenOnLock ?: createScreenOnLock()?.also { screenOnLock = it } ?: return
+        if (lock.isHeld) return
+        try {
+            lock.acquire()
+        } catch (e: RuntimeException) {
+            Log.e(
+                TAG,
+                "Failed to acquire screen-on wake lock; relying on FLAG_KEEP_SCREEN_ON",
+                e,
+            )
+        }
+    }
+
+    private fun releaseScreenOn() {
+        val lock = screenOnLock ?: return
+        if (!lock.isHeld) return
+        try {
+            lock.release()
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Failed to release screen-on wake lock", e)
         }
     }
 
@@ -119,7 +185,8 @@ class BlackScreenOverlay(
         WindowManager.LayoutParams.MATCH_PARENT,
         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
         PixelFormat.OPAQUE,
     ).apply {
         gravity = Gravity.TOP or Gravity.START
@@ -144,6 +211,9 @@ class BlackScreenOverlay(
 
         init {
             setBackgroundColor(Color.BLACK)
+            // Same signal an activity content view sends. ViewRootImpl ORs this into the window
+            // flags, covering the case where the layout-params flag is dropped for an overlay.
+            keepScreenOn = true
             isHapticFeedbackEnabled = false
             isSoundEffectsEnabled = false
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -175,6 +245,7 @@ class BlackScreenOverlay(
         private const val TAP_MAX_DURATION_MS = 250L
         private const val TAP_MAX_INTERVAL_MS = 400L
         private const val WINDOW_TITLE = "BlackScreenOverlay"
+        private const val SCREEN_ON_LOCK_TAG = "screen.black.app:BlackScreenOverlay"
         private const val TAG = "BlackScreenOverlay"
 
         /** A window context receives display/configuration updates correctly on Android 11+. */

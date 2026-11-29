@@ -1,9 +1,9 @@
 <resources>
-    <string name="app_name">Black screens matters</string>
+    <string name="app_name">Black screens matter</string>
     <string name="app_subtitle">AMOLED Battery Saver</string>
 
     <string name="notification_channel_name">Monitoring</string>
-    <string name="notification_channel_description">Shown while Black screens matters is watching for a shake</string>
+    <string name="notification_channel_description">Shown while Black screens matter is watching for a shake</string>
     <string name="notification_text_waiting">Waiting for shake</string>
     <string name="notification_text_active">Black screen is active</string>
     <string name="action_stop">Stop</string>
@@ -35,7 +35,10 @@
     <string name="value_not_granted">Not granted</string>
 
     <string name="overlay_permission_title">Permission required</string>
-    <string name="overlay_permission_text">Black screens matters needs the \"Display over other apps\" permission to draw the black screen on top of other applications.</string>
+    <string name="overlay_permission_text">Black screens matter needs the \"Display over other apps\" permission to draw the black screen on top of other applications.</string>
+    <string name="background_popup_title">Status bar stays visible over other apps</string>
+    <string name="background_popup_text">MIUI is blocking the fullscreen black screen, so only the overlay is shown and the status bar stays visible. In Other permissions, allow \"Display pop-up windows while running in the background\".</string>
+    <string name="open_background_popup_settings">Open permission settings</string>
     <string name="grant_permission">Grant permission</string>
     <string name="notification_permission_text">Notifications are off. Monitoring still works, but the \"Turn Screen On\" and \"Stop Monitoring\" notification actions will not be visible.</string>
     <string name="open_notification_settings">Notification settings</string>

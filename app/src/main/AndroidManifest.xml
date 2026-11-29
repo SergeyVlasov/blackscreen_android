@@ -10,6 +10,7 @@
         android:required="false" />
 
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -37,13 +38,31 @@
             </intent-filter>
         </activity>
 
+        <!--
+            Own task, separate from MainActivity. Finishing it resumes whichever app was in front
+            (for example YouTube) instead of this app's main screen.
+        -->
+        <activity
+            android:name=".blackscreen.BlackScreenActivity"
+            android:allowTaskReparenting="false"
+            android:autoRemoveFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
+            android:enableOnBackInvokedCallback="false"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:stateNotNeeded="true"
+            android:taskAffinity="screen.black.app.blackscreen"
+            android:theme="@style/Theme.Blackscreen.BlackScreen"
+            tools:targetApi="33" />
+
         <service
             android:name=".service.MotionDetectionService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Monitors the accelerometer and gyroscope while the user works in other apps so that shaking the phone toggles a user-requested black screen overlay that saves AMOLED display power." />
+                android:value="Monitors the accelerometer and gyroscope while the user works in other apps so that shaking the phone toggles a user-requested black screen that saves AMOLED display power." />
         </service>
     </application>
 

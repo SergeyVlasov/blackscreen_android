@@ -50,6 +50,8 @@ data class DeviceCapabilities(
 data class PermissionStatus(
     val overlayGranted: Boolean,
     val notificationsGranted: Boolean,
+    /** False when MIUI is blocking background activity launches. Null on devices without that switch. */
+    val backgroundPopupAllowed: Boolean? = null,
 )
 
 @Composable
@@ -61,6 +63,7 @@ fun MainScreen(
     onStartMonitoring: () -> Unit,
     onStopMonitoring: () -> Unit,
     onGrantOverlayPermission: () -> Unit,
+    onGrantBackgroundPopup: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
     onDismissError: () -> Unit,
     onSettingsChange: (DetectionSettings) -> Unit,
@@ -103,6 +106,14 @@ fun MainScreen(
                     text = stringResource(R.string.overlay_permission_text),
                     actionLabel = stringResource(R.string.grant_permission),
                     onAction = onGrantOverlayPermission,
+                )
+            }
+            if (permissions.backgroundPopupAllowed == false) {
+                WarningCard(
+                    title = stringResource(R.string.background_popup_title),
+                    text = stringResource(R.string.background_popup_text),
+                    actionLabel = stringResource(R.string.open_background_popup_settings),
+                    onAction = onGrantBackgroundPopup,
                 )
             }
             if (!permissions.notificationsGranted) {
@@ -379,6 +390,7 @@ private fun MainScreenPreview() {
             onStartMonitoring = {},
             onStopMonitoring = {},
             onGrantOverlayPermission = {},
+            onGrantBackgroundPopup = {},
             onOpenNotificationSettings = {},
             onDismissError = {},
             onSettingsChange = {},

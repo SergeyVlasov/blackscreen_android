@@ -30,11 +30,13 @@ import screen.black.app.state.MonitoringError
 import screen.black.app.state.MonitoringStateRepository
 
 /**
- * Foreground service that watches the motion sensors and toggles the black overlay on a shake.
+ * Foreground service that watches the motion sensors and toggles the black screen on a shake.
  *
- * Sensor callbacks run on a dedicated [HandlerThread]; the overlay is only touched on the main
- * thread. Sensors are paused while the screen is off (there is nothing to blank and it saves
- * power) and no wake lock is held.
+ * Sensor callbacks run on a dedicated [HandlerThread]. The black screen is only touched on the
+ * main thread, and this service is not stopped or recreated when the black screen appears.
+ * Sensors are paused while the screen is off. [screen.black.app.blackscreen.BlackScreenActivity]
+ * keeps the screen on with a window flag; the overlay fallback holds its screen-on lock only
+ * while that overlay is visible. The power button can still turn the screen off.
  */
 class MotionDetectionService : Service() {
 
@@ -251,7 +253,7 @@ class MotionDetectionService : Service() {
 
     private fun onShakeDetected() {
         if (!monitoring) return
-        // The overlay is drawn below the lock screen; toggling it there would be invisible.
+        // The black screen sits below the lock screen; toggling it there would be invisible.
         if (getSystemService(KeyguardManager::class.java).isKeyguardLocked) return
         controller.toggle()
     }
@@ -275,7 +277,7 @@ class MotionDetectionService : Service() {
     /** Releases everything. Idempotent; also runs when the system destroys the service. */
     private fun shutdown() {
         mainHandler.removeCallbacks(watchdog)
-        controller.disable()
+        controller.release()
         unregisterSensors()
         if (screenReceiverRegistered) {
             unregisterReceiver(screenReceiver)
